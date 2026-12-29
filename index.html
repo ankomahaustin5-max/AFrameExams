@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sankofa Horizons — Virtual Tourist Resort</title>
+
+  <!-- A-Frame 1.2.0 (UMaT CE 273 Handout Chapter 7) -->
+  <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/components/resort-effects.js"></script>
+  <script src="js/components/adaptive-quality.js"></script>
+  <script src="js/components/zone-tracker.js"></script>
+  <script src="js/components/mesh-collision.js"></script>
+  <script src="js/components/round-chalet.js"></script>
+  <script src="js/components/water-fountain.js"></script>
+  <script src="js/components/gradient-sky.js"></script>
+</head>
+<body>
+  <!-- ======================== 2D HUD OVERLAY ======================== -->
+  <header class="hud hud-title" aria-label="Resort header">
+    <h1>Sankofa Horizons</h1>
+    <p>Private Island Eco-Resort &bull; Real-World Scale</p>
+  </header>
+
+  <div class="hud hud-actions" role="group" aria-label="Lighting and help controls">
+    <button id="btn-time" type="button" class="hud-btn" aria-pressed="true">Time: Sunset</button>
+    <button id="btn-cycle" type="button" class="hud-btn hud-btn-secondary" aria-pressed="false">Auto Cycle: Off</button>
+    <button id="btn-wind" type="button" class="hud-btn hud-btn-secondary" aria-pressed="false">Wind: Calm</button>
+    <button id="btn-info" type="button" class="hud-btn hud-btn-secondary" aria-expanded="true">Zone Info</button>
+    <button id="btn-help" type="button" class="hud-btn hud-btn-secondary" aria-expanded="false">Controls</button>
+  </div>
+
+  <aside id="info-panel" class="hud hud-info">
+    <div class="hud-info-head">
+      <strong id="info-title">Welcome to Sankofa Horizons</strong>
+      <button id="btn-info-close" type="button" class="hud-info-close" aria-label="Close info panel">&times;</button>
+    </div>
+    <p id="info-inspiration" class="hud-info-sub">Your island arrival</p>
+    <p id="info-desc" class="hud-info-body">Walk with W, A, S, D or the arrow keys, or pick a place below.</p>
+  </aside>
+
+  <aside id="help-panel" class="hud hud-help" hidden>
+    <strong>How to explore</strong>
+    <ul>
+      <li><b>Walk:</b> W, A, S, D or Arrow keys</li>
+      <li><b>Look 360&deg;:</b> Click &amp; drag mouse, or hold <code>Q</code> / <code>E</code></li>
+      <li><b>Doors:</b> Walk close to Reception sliding doors, or click any glass push door</li>
+      <li><b>Night Glow:</b> Switch <b>Time</b> to Sunset or Night for lit pathways &amp; glowing signs</li>
+      <li><b>Inspector:</b> <code>Ctrl + Alt + I</code></li>
+    </ul>
+  </aside>
+
+  <nav class="hud hud-nav" aria-label="Resort zone navigation">
+    <button type="button" class="hud-chip" data-pos="-10.5 0 49.5" data-rot="0 -72 0">Helipad</button>
+    <button type="button" class="hud-chip" data-pos="0 0 36" data-rot="0 0 0">Entrance</button>
+    <button type="button" class="hud-chip" data-pos="0 0 18.5" data-rot="0 0 0">Reception</button>
+    <button type="button" class="hud-chip" data-pos="-6 0 2" data-rot="0 62 0">Chalets</button>
+    <button type="button" class="hud-chip" data-pos="6 0 2" data-rot="0 -62 0">Restaurant</button>
+    <button type="button" class="hud-chip" data-pos="0 0 -6.5" data-rot="-4 0 0">Lagoon Pool</button>
+    <button type="button" class="hud-chip" data-pos="-6 0 -22" data-rot="0 60 0">Conference</button>
+    <button type="button" class="hud-chip" data-pos="6 0 -22" data-rot="0 -60 0">Gym &amp; Court</button>
+    <button type="button" class="hud-chip" data-pos="26 4.1 -39" data-rot="-6 90 0">Canopy Walk</button>
+    <button type="button" class="hud-chip" data-pos="0 0 -46" data-rot="-4 0 0">Beach</button>
+    <button type="button" class="hud-chip" data-pos="0 38 72" data-rot="-30 0 0">Aerial View</button>
+  </nav>
+
+  <!-- ======================== A-FRAME 3D SCENE ======================== -->
+  <a-scene
+    id="resort-scene"
+    resort-wind
+    adaptive-quality
+    zone-tracker
+    gradient-sky
+    cinematic-tone="exposure: 1.04"
+    procedural-textures
+    renderer="antialias: true; colorManagement: true; physicallyCorrectLights: false"
+    shadow="type: pcfsoft"
+    fog="type: exponential; color: #cfe4f2; density: 0.0045"
+    vr-mode-ui="enabled: true"
+    cursor="rayOrigin: mouse"
+    raycaster="objects: .clickable"
+  >
+    <!-- Preloaded Textures & Reusable PBR Mixins -->
+    <a-assets>
+      <img id="tex-grass" src="assets/textures/grass.jpg" alt="" />
+      <img id="tex-pavers" src="assets/textures/pavers.jpg" alt="" />
+      <img id="tex-plaster" src="assets/textures/plaster.jpg" alt="" />
+      <img id="tex-teak" src="assets/textures/teak.jpg" alt="" />
+      <img id="tex-thatch" src="assets/textures/thatch.jpg" alt="" />
+      <img id="tex-water" src="assets/textures/water.jpg" alt="" />
+      <img id="tex-court" src="assets/textures/court.jpg" alt="" />
+      <img id="tex-sand" src="assets/textures/sand.jpg" alt="" />
+      <img id="tex-bark" src="assets/textures/bark.jpg" alt="" />
+      <img id="tex-bark-mahogany" src="assets/textures/bark_mahogany.jpg" alt="" />
+      <img id="tex-bark-silver" src="assets/textures/bark_silver.jpg" alt="" />
+      <img id="tex-bark-dark" src="assets/textures/bark_dark.jpg" alt="" />
+      <img id="tex-leaf" src="assets/textures/leaf_cluster.png" alt="" />
+      <img id="tex-ocean" src="assets/textures/ocean.jpg" alt="" />
+      <img id="tex-sky-day" src="assets/textures/sky_day.jpg" alt="" />
+      <img id="tex-cloud" src="assets/textures/cloud_soft.png" alt="" />
+      <img id="tex-halo" src="assets/textures/light_halo.png" alt="" />
+      <img id="tex-linen" src="assets/textures/fabric_linen.jpg" alt="" />
+      <img id="tex-leather" src="assets/textures/leather.jpg" alt="" />
+      <img id="tex-hedge" src="assets/textures/hedge.jpg" alt="" />
+      <img id="tex-net" src="assets/textures/net.png" alt="" />
+      <img id="tex-aud-screen" src="assets/textures/auditorium_screen.jpg" alt="" />
+      <img id="tex-art-kente" src="assets/textures/art_kente_sunset.jpg" alt="" />
+      <img id="tex-art-coastal" src="assets/textures/art_coastal_horizon.jpg" alt="" />
+      <img id="tex-grass-tuft" src="assets/textures/grass_tuft.png" alt="" />
+
+      <a-mixin id="mat-plaster" material="src: #tex-plaster; bumpMap: #tex-plaster; bumpScale: 0.02; repeat: 2 2; roughness: 0.88; metalness: 0.02"></a-mixin>
+      <a-mixin id="mat-teak" material="src: #tex-teak; bumpMap: #tex-teak; bumpScale: 0.028; repeat: 2 2; roughness: 0.70; metalness: 0.06"></a-mixin>
+      <a-mixin id="mat-thatch" material="src: #tex-thatch; bumpMap: #tex-thatch; bumpScale: 0.065; repeat: 4 2; roughness: 0.96; metalness: 0.0"></a-mixin>
+      <a-mixin id="mat-pavers" material="src: #tex-pavers; bumpMap: #tex-pavers; bumpScale: 0.032; repeat: 2 11; roughness: 0.80; metalness: 0.05"></a-mixin>
+      <a-mixin id="mat-water" material="src: #tex-water; bumpMap: #tex-water; bumpScale: 0.035; repeat: 2 2; roughness: 0.08; metalness: 0.38; opacity: 0.86; transparent: true"></a-mixin>
+      <a-mixin id="mat-ocean" material="src: #tex-ocean; bumpMap: #tex-ocean; bumpScale: 0.045; repeat: 10 6; roughness: 0.10; metalness: 0.46; opacity: 0.94; transparent: true"></a-mixin>
+      <a-mixin id="mat-sand" material="src: #tex-sand; bumpMap: #tex-sand; bumpScale: 0.03; repeat: 10 10; roughness: 0.96; metalness: 0.0"></a-mixin>
+      <a-mixin id="mat-frame" material="color: #26292b; roughness: 0.35; metalness: 0.72"></a-mixin>
+      <a-mixin id="mat-glass" material="color: #cbe9f4; roughness: 0.05; metalness: 0.65; opacity: 0.38; transparent: true"></a-mixin>
+      <a-mixin id="mat-glass-dark" material="color: #6ea4b8; roughness: 0.06; metalness: 0.68; opacity: 0.46; transparent: true"></a-mixin>
+      <a-mixin id="mat-gold" material="color: #d4a437; roughness: 0.26; metalness: 0.8"></a-mixin>
+      <a-mixin id="mat-slate" material="color: #5b6266; roughness: 0.84; metalness: 0.08"></a-mixin>
+      <a-mixin id="mat-hedge" material="src: #tex-hedge; bumpMap: #tex-hedge; bumpScale: 0.06; repeat: 5 1; roughness: 0.94; metalness: 0.0"></a-mixin>
+      <a-mixin id="mat-court" material="src: #tex-court; bumpMap: #tex-court; bumpScale: 0.015; repeat: 3 2; roughness: 0.86; metalness: 0.02"></a-mixin>
+      <a-mixin id="mat-cushion" material="src: #tex-linen; bumpMap: #tex-linen; bumpScale: 0.025; repeat: 2 2; roughness: 0.92; metalness: 0.0"></a-mixin>
+      <a-mixin id="mat-window-glow" material="color: #ffe9ad; emissive: #ffbe4d; emissiveIntensity: 0.14; roughness: 0.2"></a-mixin>
+      <a-mixin id="mat-sign-box" material="color: #fff6dc; emissive: #ffcb66; emissiveIntensity: 0.08; roughness: 0.25"></a-mixin>
+    </a-assets>
+
+    <!-- Gradient Sky Dome -->
+    <a-sky id="resort-sky" src="#tex-sky-day" radius="160"></a-sky>
+    <a-entity id="sky-atmo" sky-atmosphere></a-entity>
+
+    <!-- Sun & Ambient Fill -->
+    <a-entity id="ambient-light" light="type: hemisphere; color: #fff7e8; groundColor: #4d6641; intensity: 0.72"></a-entity>
+    <a-entity
+      id="sun-light"
+      light="type: directional; color: #fff3dc; intensity: 1.08; castShadow: true; shadowMapWidth: 1024; shadowMapHeight: 1024; shadowBias: -0.0005; shadowCameraLeft: -48; shadowCameraRight: 48; shadowCameraTop: 48; shadowCameraBottom: -48"
+      position="32 44 26"
+    ></a-entity>
+
+    <!-- ======================== REAL WARM PATHWAY POINT LIGHTS (Light up at Sunset/Night!) ======================== -->
+    <a-entity class="path-light" position="0 4.2 27" light="type: point; color: #ffcb70; intensity: 0; distance: 20; decay: 1.8"></a-entity>
+    <a-entity class="path-light" position="0 3.6 14" light="type: point; color: #ffd485; intensity: 0; distance: 22; decay: 1.6"></a-entity>
+    <a-entity class="path-light" position="0 2.8 2" light="type: point; color: #ffc866; intensity: 0; distance: 18; decay: 1.8"></a-entity>
+    <a-entity class="path-light" position="0 3.2 -15" light="type: point; color: #7ce4f5; intensity: 0; distance: 20; decay: 1.8"></a-entity>
+    <a-entity class="path-light" position="16 3.5 -2" light="type: point; color: #ffc46b; intensity: 0; distance: 18; decay: 1.8"></a-entity>
+    <a-entity class="path-light" position="24 5.2 -39" light="type: point; color: #ffd07a; intensity: 0; distance: 24; decay: 1.6"></a-entity>
+
+    <!-- ======================== TERRAIN & GRAND PATHWAY ======================== -->
+    <!-- 360° Endless Tropical Ocean surrounding the Private Island -->
+    <a-entity position="0 -0.62 0" wave-ocean="amplitude: 0.28; speed: 1.05"></a-entity>
+    <!-- Wide Golden Sandy Beach Shelf (Island Perimeter) -->
+    <a-ring color="#e6f7fb" opacity="0.52" transparent="true" position="0 -0.41 -4" rotation="-90 0 0" radius-inner="65.2" radius-outer="68.5" scale="1.05 1 1.15" shore-foam></a-ring>
+    <a-cylinder color="#a89068" material="src: #tex-sand; repeat: 20 8; roughness: 0.55; metalness: 0.08" position="0 -0.34 -4" radius="67.2" height="0.22" scale="1.05 1 1.15" shadow="receive: true"></a-cylinder>
+    <a-cylinder mixin="mat-sand" position="0 -0.22 -4" radius="64.2" height="0.34" scale="1.05 1 1.15" shadow="receive: true"></a-cylinder>
+    <!-- Lush Grass Interior Island Plateau -->
+    <a-cylinder id="ground" material="src: #tex-grass; bumpMap: #tex-grass; bumpScale: 0.035; repeat: 28 28; roughness: 0.96; metalness: 0.0" position="0 -0.06 -3" radius="54" height="0.14" scale="1.02 1 1.08" shadow="receive: true"></a-cylinder>
+
+    <!-- Main Stone-Paved Spine with Curb Edging & Gold Inlay Strips -->
+    <a-plane mixin="mat-pavers" position="0 0.025 -4" rotation="-90 0 0" width="6.2" height="90" shadow="receive: true"></a-plane>
+    <a-box mixin="mat-slate" position="-3.22 0.08 -4" width="0.24" height="0.16" depth="90" shadow="receive: true"></a-box>
+    <a-box mixin="mat-slate" position="3.22 0.08 -4" width="0.24" height="0.16" depth="90" shadow="receive: true"></a-box>
+    <a-plane color="#c7a04a" opacity="0.55" position="-2.82 0.032 -4" rotation="-90 0 0" width="0.12" height="86"></a-plane>
+    <a-plane color="#c7a04a" opacity="0.55" position="2.82 0.032 -4" rotation="-90 0 0" width="0.12" height="86"></a-plane>
+
+    <!-- Side Walkways -->
+    <a-plane material="src: #tex-pavers; repeat: 8 1; roughness: 0.8" position="0 0.028 -2" rotation="-90 0 0" width="38" height="3.2" shadow="receive: true"></a-plane>
+    <a-plane material="src: #tex-pavers; repeat: 8 1; roughness: 0.8" position="0 0.028 -25" rotation="-90 0 0" width="38" height="3.2" shadow="receive: true"></a-plane>
+
+    <!-- Directional Wooden Signpost right after Reception -->
+    <a-entity position="-3.9 0 4.5">
+      <a-cylinder mixin="mat-teak" position="0 1.25 0" radius="0.09" height="2.5"></a-cylinder>
+      <a-box mixin="mat-teak" position="-0.55 2.05 0" width="1.25" height="0.28" depth="0.08"></a-box>
+      <a-text value="&larr; Chalets / Events" position="-0.55 2.05 0.05" align="center" color="#f5d37b" width="2.2"></a-text>
+      <a-box mixin="mat-teak" position="0.55 1.68 0" width="1.25" height="0.28" depth="0.08"></a-box>
+      <a-text value="Dining / Gym &rarr;" position="0.55 1.68 0.05" align="center" color="#f5d37b" width="2.2"></a-text>
+      <a-box mixin="mat-teak" position="0 2.38 0.04" width="1.2" height="0.24" depth="0.08"></a-box>
+      <a-text value="&uarr; Pool / Beach" position="0 2.38 0.09" align="center" color="#ffffff" width="2.1"></a-text>
+    </a-entity>
+
+    <!-- Teak Park Benches along Grand Pathway -->
+    <a-entity position="4.2 0 4.5" rotation="0 -90 0">
+      <a-box mixin="mat-teak" position="0 0.45 0" width="1.8" height="0.08" depth="0.5"></a-box>
+      <a-box mixin="mat-teak" position="0 0.78 -0.22" width="1.8" height="0.45" depth="0.07"></a-box>
+      <a-box mixin="mat-frame" position="-0.75 0.22 0" width="0.08" height="0.44" depth="0.42"></a-box>
+      <a-box mixin="mat-frame" position="0.75 0.22 0" width="0.08" height="0.44" depth="0.42"></a-box>
+    </a-entity>
+    <a-entity position="-4.2 0 -10.5" rotation="0 90 0">
+      <a-box mixin="mat-teak" position="0 0.45 0" width="1.8" height="0.08" depth="0.5"></a-box>
+      <a-box mixin="mat-teak" position="0 0.78 -0.22" width="1.8" height="0.45" depth="0.07"></a-box>
+      <a-box mixin="mat-frame" position="-0.75 0.22 0" width="0.08" height="0.44" depth="0.42"></a-box>
+      <a-box mixin="mat-frame" position="0.75 0.22 0" width="0.08" height="0.44" depth="0.42"></a-box>
+    </a-entity>
+
+    <!-- Evenly Spaced Pathway Bollard Lights (Both Sides) -->
+    <a-entity id="bollards">
+      <a-entity position="-3.55 0 24"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="3.55 0 24"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="-3.55 0 6.5"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="3.55 0 6.5"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="-3.55 0 -6.5"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="3.55 0 -6.5"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="-3.55 0 -29"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+      <a-entity position="3.55 0 -29"><a-cylinder mixin="mat-frame" position="0 0.55 0" radius="0.09" height="1.1"></a-cylinder><a-sphere class="lamp-bulb" position="0 1.15 0" radius="0.13" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere><a-plane class="ground-halo" position="0 0.04 0" rotation="-90 0 0" width="4.8" height="4.8" material="src: #tex-halo; transparent: true; opacity: 0.0; depthWrite: false; blending: additive"></a-plane></a-entity>
+    </a-entity>
+
+    <!-- ======================== ENTRANCE ARCH (STATIC 5-POINT BLACK STAR + GLOWING SIGN) ======================== -->
+    <a-entity id="zone-entrance" position="0 0 28">
+      <a-box mixin="mat-plaster" position="-4.8 3.3 0" width="2.1" height="6.6" depth="2.1" shadow="cast: true; receive: true"></a-box>
+      <a-box mixin="mat-plaster" position="4.8 3.3 0" width="2.1" height="6.6" depth="2.1" shadow="cast: true; receive: true"></a-box>
+      <a-box mixin="mat-plaster" position="0 6.9 0" width="12.6" height="1.5" depth="2.4" shadow="cast: true; receive: true"></a-box>
+      <a-box mixin="mat-teak" position="-4.8 0.5 0" width="2.45" height="1.0" depth="2.45" shadow="cast: true"></a-box>
+      <a-box mixin="mat-teak" position="4.8 0.5 0" width="2.45" height="1.0" depth="2.45" shadow="cast: true"></a-box>
+      <a-box mixin="mat-gold" position="0 6.12 0" width="12.75" height="0.12" depth="2.5"></a-box>
+      <a-entity position="0 8.55 0" black-star="outer: 0.96; inner: 0.38; depth: 0.24"></a-entity>
+      <!-- Backlit Glowing Entrance Sign -->
+      <a-box class="sign-glow" mixin="mat-sign-box" position="0 6.95 1.24" width="7.2" height="0.92" depth="0.08"></a-box>
+      <a-text value="SANKOFA HORIZONS" position="0 6.95 1.3" align="center" color="#261a10" width="10.2"></a-text>
+
+      <!-- Architectural Pilastered Entrance Walls with Teak Coping & Gold Accent Trim -->
+      <a-box mixin="mat-plaster" position="-14 0.68 0" width="16" height="1.36" depth="0.68" shadow="cast: true"></a-box>
+      <a-box mixin="mat-teak" position="-14 1.38 0" width="16.2" height="0.12" depth="0.82"></a-box>
+      <a-box mixin="mat-gold" position="-14 0.96 0.36" width="15.8" height="0.06" depth="0.04"></a-box>
+      <a-box mixin="mat-plaster" position="-10 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="-10 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-plaster" position="-14 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="-14 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-plaster" position="-18 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="-18 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-hedge" position="-14 1.78 0" width="15.6" height="0.68" depth="0.72" shadow="cast: true"></a-box>
+
+      <a-box mixin="mat-plaster" position="14 0.68 0" width="16" height="1.36" depth="0.68" shadow="cast: true"></a-box>
+      <a-box mixin="mat-teak" position="14 1.38 0" width="16.2" height="0.12" depth="0.82"></a-box>
+      <a-box mixin="mat-gold" position="14 0.96 0.36" width="15.8" height="0.06" depth="0.04"></a-box>
+      <a-box mixin="mat-plaster" position="10 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="10 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-plaster" position="14 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="14 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-plaster" position="18 0.85 0" width="0.85" height="1.7" depth="0.92"></a-box>
+      <a-box mixin="mat-teak" position="18 1.73 0" width="1.0" height="0.1" depth="1.05"></a-box>
+      <a-box mixin="mat-hedge" position="14 1.78 0" width="15.6" height="0.68" depth="0.72" shadow="cast: true"></a-box>
+    </a-entity>
+
+    <!-- ======================== MODERN GLASS RECEPTION ======================== -->
+    <a-entity id="zone-reception" position="0 0 14">
+      <a-box mixin="mat-slate" position="0 0.16 0" width="16.5" height="0.32" depth="10.8" shadow="receive: true"></a-box>
+      <a-box material="src: #tex-plaster; repeat: 4 3; roughness: 0.28; metalness: 0.16" position="0 0.34 0" width="15.2" height="0.06" depth="9.6"></a-box>
+
+      <a-box mixin="mat-plaster" position="-7.2 2.4 0" width="0.9" height="4.2" depth="8.8" shadow="cast: true; receive: true"></a-box>
+      <a-box mixin="mat-plaster" position="7.2 2.4 0" width="0.9" height="4.2" depth="8.8" shadow="cast: true; receive: true"></a-box>
+      <a-box mixin="mat-teak" position="-4.6 2.4 -4.3" width="4.4" height="4.2" depth="0.35" shadow="cast: true"></a-box>
+      <a-box mixin="mat-teak" position="4.6 2.4 -4.3" width="4.4" height="4.2" depth="0.35" shadow="cast: true"></a-box>
+
+      <a-box mixin="mat-plaster" position="0 4.82 0.4" width="18.6" height="0.65" depth="12.2" shadow="cast: true"></a-box>
+      <a-box mixin="mat-teak" position="0 4.46 0.4" width="18.0" height="0.1" depth="11.6"></a-box>
+      <a-box mixin="mat-gold" position="0 4.5 6.52" width="18.6" height="0.08" depth="0.08"></a-box>
+      <a-box class="sign-glow" mixin="mat-sign-box" position="0 4.84 6.55" width="8.6" height="0.66" depth="0.08"></a-box>
+      <a-text value="RECEPTION &amp; WELCOME LOUNGE" position="0 4.84 6.61" align="center" color="#261a10" width="10.8"></a-text>
+
+      <!-- Exterior Recessed Downlights -->
+      <a-sphere class="lamp-bulb" position="-5.2 4.38 5.2" radius="0.12" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      <a-sphere class="lamp-bulb" position="0 4.38 5.2" radius="0.12" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      <a-sphere class="lamp-bulb" position="5.2 4.38 5.2" radius="0.12" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+
+      <!-- Front Reflective Glass Curtain Wall -->
+      <a-box mixin="mat-glass" position="-4.55 2.4 4.35" width="4.4" height="4.0" depth="0.08"></a-box>
+      <a-box mixin="mat-glass" position="4.55 2.4 4.35" width="4.4" height="4.0" depth="0.08"></a-box>
+      <a-box mixin="mat-frame" position="-6.75 2.4 4.35" width="0.12" height="4.1" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="-4.55 2.4 4.35" width="0.08" height="4.1" depth="0.12"></a-box>
+      <a-box mixin="mat-frame" position="-2.35 2.4 4.35" width="0.12" height="4.1" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="2.35 2.4 4.35" width="0.12" height="4.1" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="4.55 2.4 4.35" width="0.08" height="4.1" depth="0.12"></a-box>
+      <a-box mixin="mat-frame" position="6.75 2.4 4.35" width="0.12" height="4.1" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="0 3.72 4.35" width="13.7" height="0.12" depth="0.16"></a-box>
+
+      <!-- Front Sliding Glass Doors -->
+      <a-entity class="clickable" position="0 1.98 4.35" sliding-door="leftId: rec-slide-l; rightId: rec-slide-r; distance: 1.75; autoOpen: true; triggerRadius: 5.0">
+        <a-box width="3.8" height="3.2" depth="0.35" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+      </a-entity>
+      <a-entity id="rec-slide-l" position="-1.16 2.0 4.28">
+        <a-box mixin="mat-glass-dark" width="2.28" height="3.45" depth="0.07"></a-box>
+        <a-box mixin="mat-frame" position="0 1.63 0" width="2.28" height="0.08" depth="0.1"></a-box>
+        <a-box mixin="mat-frame" position="0 -1.63 0" width="2.28" height="0.08" depth="0.1"></a-box>
+        <a-box mixin="mat-frame" position="1.11 0 0" width="0.07" height="3.3" depth="0.1"></a-box>
+        <a-cylinder mixin="mat-gold" position="0.92 0 0.08" radius="0.025" height="0.65"></a-cylinder>
+      </a-entity>
+      <a-entity id="rec-slide-r" position="1.16 2.0 4.28">
+        <a-box mixin="mat-glass-dark" width="2.28" height="3.45" depth="0.07"></a-box>
+        <a-box mixin="mat-frame" position="0 1.63 0" width="2.28" height="0.08" depth="0.1"></a-box>
+        <a-box mixin="mat-frame" position="0 -1.63 0" width="2.28" height="0.08" depth="0.1"></a-box>
+        <a-box mixin="mat-frame" position="-1.11 0 0" width="0.07" height="3.3" depth="0.1"></a-box>
+        <a-cylinder mixin="mat-gold" position="-0.92 0 0.08" radius="0.025" height="0.65"></a-cylinder>
+      </a-entity>
+
+      <!-- Back Double Glass Push Doors -->
+      <a-entity class="clickable" position="0 1.98 -4.3" push-door="leftId: rec-push-l; rightId: rec-push-r; angle: 82; autoOpen: true; triggerRadius: 4.8">
+        <a-box width="3.8" height="3.2" depth="0.4" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+      </a-entity>
+      <a-entity id="rec-push-l" position="-1.42 2.0 -4.3">
+        <a-box mixin="mat-glass-dark" position="0.7 0 0" width="1.38" height="3.26" depth="0.07"></a-box>
+        <a-box mixin="mat-frame" position="1.36 0 0" width="0.07" height="3.3" depth="0.1"></a-box>
+        <a-box mixin="mat-gold" position="1.18 -0.05 0.08" width="0.22" height="0.06" depth="0.08"></a-box>
+      </a-entity>
+      <a-entity id="rec-push-r" position="1.42 2.0 -4.3">
+        <a-box mixin="mat-glass-dark" position="-0.7 0 0" width="1.38" height="3.26" depth="0.07"></a-box>
+        <a-box mixin="mat-frame" position="-1.36 0 0" width="0.07" height="3.3" depth="0.1"></a-box>
+        <a-box mixin="mat-gold" position="-1.18 -0.05 0.08" width="0.22" height="0.06" depth="0.08"></a-box>
+      </a-entity>
+
+      <!-- Lobby Interior -->
+      <a-entity position="-3.8 0.36 -0.2">
+        <a-box mixin="mat-teak" position="0 0.56 0" width="3.8" height="1.12" depth="0.95" shadow="cast: true"></a-box>
+        <a-box mixin="mat-plaster" position="0 1.15 0" width="4.0" height="0.1" depth="1.12"></a-box>
+        <a-text value="CHECK-IN" position="0 0.65 0.5" align="center" color="#f5d37b" width="3.8"></a-text>
+        <a-box mixin="mat-frame" position="0 1.44 0.05" width="0.6" height="0.38" depth="0.04"></a-box>
+        <a-cylinder mixin="mat-frame" position="0 1.24 0.05" radius="0.03" height="0.16"></a-cylinder>
+        <a-sphere class="lamp-bulb" position="-1.0 3.0 0" radius="0.18" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+        <a-sphere class="lamp-bulb" position="1.0 3.0 0" radius="0.18" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+      </a-entity>
+
+      <!-- 2 BIG Framed Ghanaian Gallery Artworks inside Reception (Left & Right Walls!) -->
+      <a-entity position="-6.64 2.45 0.2" rotation="0 90 0">
+        <a-box mixin="mat-teak" width="3.7" height="2.38" depth="0.10"></a-box>
+        <a-box mixin="mat-gold" width="3.48" height="2.18" depth="0.11"></a-box>
+        <a-plane position="0 0 0.062" width="3.34" height="2.04" material="src: #tex-art-kente; roughness: 0.65"></a-plane>
+        <a-cylinder mixin="mat-gold" position="0 1.32 0.22" rotation="0 0 90" radius="0.03" height="0.9"></a-cylinder>
+        <a-sphere class="lamp-bulb" position="0 1.28 0.25" radius="0.07" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.8"></a-sphere>
+      </a-entity>
+      <a-entity position="6.64 2.45 0.2" rotation="0 -90 0">
+        <a-box mixin="mat-teak" width="3.7" height="2.38" depth="0.10"></a-box>
+        <a-box mixin="mat-gold" width="3.48" height="2.18" depth="0.11"></a-box>
+        <a-plane position="0 0 0.062" width="3.34" height="2.04" material="src: #tex-art-coastal; roughness: 0.65"></a-plane>
+        <a-cylinder mixin="mat-gold" position="0 1.32 0.22" rotation="0 0 90" radius="0.03" height="0.9"></a-cylinder>
+        <a-sphere class="lamp-bulb" position="0 1.28 0.25" radius="0.07" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.8"></a-sphere>
+      </a-entity>
+
+      <!-- Clean Reception Lounge (unobstructed view of back doors & JUMP TO ZONE board!) -->
+      <a-entity position="4.2 0.36 1.2" lounge-set></a-entity>
+      <!-- Reception Animated Ceiling Fan -->
+      <a-entity position="0 3.72 0" ceiling-fan="speed: 2.2; radius: 1.05"></a-entity>
+
+      <!-- Interactive Resort Directory Board -->
+      <a-entity position="4.5 2.0 -4.08">
+        <a-box mixin="mat-frame" width="3.2" height="2.25" depth="0.1"></a-box>
+        <a-text value="JUMP TO ZONE" position="0 0.84 0.07" align="center" color="#f5d37b" width="4.4"></a-text>
+        <a-plane class="clickable" position="-0.72 0.38 0.07" width="1.26" height="0.32" color="#2e3b42" jump-to="pos: -6 0 2; rot: 0 62 0; zone: Chalets"><a-text value="Chalets" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="0.72 0.38 0.07" width="1.26" height="0.32" color="#2e3b42" jump-to="pos: 6 0 2; rot: 0 -62 0; zone: Restaurant"><a-text value="Restaurant" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="-0.72 -0.02 0.07" width="1.26" height="0.32" color="#1c6c78" jump-to="pos: 0 0 -6.5; rot: -4 0 0; zone: Lagoon Pool"><a-text value="Lagoon Pool" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="0.72 -0.02 0.07" width="1.26" height="0.32" color="#2e3b42" jump-to="pos: -6 0 -22; rot: 0 60 0; zone: Conference"><a-text value="Conference" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="-0.72 -0.42 0.07" width="1.26" height="0.32" color="#2e3b42" jump-to="pos: 6 0 -22; rot: 0 -60 0; zone: Gym &amp; Court"><a-text value="Gym &amp; Court" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="0.72 -0.42 0.07" width="1.26" height="0.32" color="#2f5e34" jump-to="pos: 26 4.1 -39; rot: -6 90 0; zone: Canopy Walk"><a-text value="Canopy Walk" align="center" color="#fff" width="2.5" position="0 0 0.01"></a-text></a-plane>
+        <a-plane class="clickable" position="0 -0.82 0.07" width="2.7" height="0.32" color="#1b7f9c" jump-to="pos: 0 0 -46; rot: -4 0 0; zone: Beach"><a-text value="Coastal Beach &amp; Pier" align="center" color="#fff" width="2.6" position="0 0 0.01"></a-text></a-plane>
+      </a-entity>
+
+      <a-entity position="-6.2 0.32 5.1" realistic-planter="potColor: #444b50; scale: 1.05"></a-entity>
+      <a-entity position="6.2 0.32 5.1" realistic-planter="potColor: #444b50; scale: 1.05"></a-entity>
+      <!-- Grounded Brass Luggage Cart & Potted Tropical Palms inside Reception -->
+      <a-entity position="-1.2 0.36 1.8" luggage-cart></a-entity>
+      <a-entity position="-6.2 0.36 -3.2" realistic-planter="potColor: #d9d1c2; scale: 0.92"></a-entity>
+      <a-entity position="6.2 0.36 -3.2" realistic-planter="potColor: #d9d1c2; scale: 0.92"></a-entity>
+      <!-- Realistic Club Car Resort Golf Cart outside Reception -->
+      <a-entity position="10.8 0 3.2" rotation="0 -25 0" resort-golf-cart></a-entity>
+    </a-entity>
+
+    <!-- ======================== LEFT: GUEST CHALETS (5 Huts — Inward-Only Doors + Glass Windows!) ======================== -->
+    <a-entity id="zone-chalets" position="-18 0 -2">
+      <a-box mixin="mat-teak" position="4.2 0.2 0" width="9.8" height="0.16" depth="2.4" shadow="receive: true"></a-box>
+      <a-box mixin="mat-teak" position="-4.5 0.14 7.5" width="13.5" height="0.14" depth="2.0" rotation="0 90 0" shadow="receive: true"></a-box>
+      <a-entity position="0 0 -4.8" rotation="0 0 0">
+        <!-- Stilt Support Pilings -->
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <!-- Elevated Teak Deck (top at y = 1.49) -->
+        <!-- Hollow Walk-In Plaster Walls -->
+        <!-- Real Multi-Pane Reflective Glass Windows (North, South & Rear West Walls!) -->
+        <!-- Inward-ONLY Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="2.46 2.56 0" swing-door="pivotId: chalet-door-1; openAngle: -92; autoOpen: true; inwardOnly: true; triggerRadius: 1.55; outX: 1; outZ: 0">
+          <a-box width="0.4" height="2.2" depth="1.5" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="chalet-door-1" position="2.46 2.56 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.14" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.18" depth="0.06"></a-box>
+          <a-box mixin="mat-frame" position="0 1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-cylinder mixin="mat-gold" position="0.08 -0.05 1.36" radius="0.025" height="0.4"></a-cylinder>
+        </a-entity>
+        <!-- Furnished Luxury Bedroom Interior -->
+        <a-entity round-chalet></a-entity>
+        <a-entity chalet-bed></a-entity>
+        <!-- Rotating Wooden Ceiling Fan inside Hut #2 -->
+        <a-entity position="-0.4 3.72 0" ceiling-fan="speed: 2.90; radius: 0.72"></a-entity>
+        <!-- Rotating Wooden Ceiling Fan inside Hut #1 -->
+        <a-entity position="-0.4 3.72 0" ceiling-fan="speed: 2.65; radius: 0.72"></a-entity>
+        <!-- Porch Railings flanking the open stairs -->
+        <!-- Climbable Wooden Entry Steps attached flush to Deck -->
+        <a-entity position="4.75 0 0" rotation="0 -90 0" wood-stairs="steps: 6; width: 1.5; rise: 1.49; run: 1.6"></a-entity>
+        <!-- Thatched Roof -->
+      </a-entity>
+      <a-entity position="0 0 4.8" rotation="0 0 0">
+        <!-- Stilt Support Pilings -->
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <!-- Elevated Teak Deck (top at y = 1.49) -->
+        <!-- Hollow Walk-In Plaster Walls -->
+        <!-- Real Multi-Pane Reflective Glass Windows (North, South & Rear West Walls!) -->
+        <!-- Inward-ONLY Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="2.46 2.56 0" swing-door="pivotId: chalet-door-2; openAngle: -92; autoOpen: true; inwardOnly: true; triggerRadius: 1.55; outX: 1; outZ: 0">
+          <a-box width="0.4" height="2.2" depth="1.5" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="chalet-door-2" position="2.46 2.56 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.14" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.18" depth="0.06"></a-box>
+          <a-box mixin="mat-frame" position="0 1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-cylinder mixin="mat-gold" position="0.08 -0.05 1.36" radius="0.025" height="0.4"></a-cylinder>
+        </a-entity>
+        <!-- Furnished Luxury Bedroom Interior -->
+        <a-entity round-chalet></a-entity>
+        <a-entity chalet-bed></a-entity>
+        <!-- Rotating Wooden Ceiling Fan inside Hut #3 -->
+        <a-entity position="-0.4 3.72 0" ceiling-fan="speed: 3.15; radius: 0.72"></a-entity>
+        <!-- Porch Railings flanking the open stairs -->
+        <!-- Climbable Wooden Entry Steps attached flush to Deck -->
+        <a-entity position="4.75 0 0" rotation="0 -90 0" wood-stairs="steps: 6; width: 1.5; rise: 1.49; run: 1.6"></a-entity>
+        <!-- Thatched Roof -->
+      </a-entity>
+      <a-entity position="-11.5 0 12.5" rotation="0 0 0">
+        <!-- Stilt Support Pilings -->
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <!-- Elevated Teak Deck (top at y = 1.49) -->
+        <!-- Hollow Walk-In Plaster Walls -->
+        <!-- Real Multi-Pane Reflective Glass Windows (North, South & Rear West Walls!) -->
+        <!-- Inward-ONLY Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="2.46 2.56 0" swing-door="pivotId: chalet-door-3; openAngle: -92; autoOpen: true; inwardOnly: true; triggerRadius: 1.55; outX: 1; outZ: 0">
+          <a-box width="0.4" height="2.2" depth="1.5" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="chalet-door-3" position="2.46 2.56 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.14" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.18" depth="0.06"></a-box>
+          <a-box mixin="mat-frame" position="0 1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-cylinder mixin="mat-gold" position="0.08 -0.05 1.36" radius="0.025" height="0.4"></a-cylinder>
+        </a-entity>
+        <!-- Furnished Luxury Bedroom Interior -->
+        <a-entity round-chalet></a-entity>
+        <a-entity chalet-bed></a-entity>
+        <!-- Rotating Wooden Ceiling Fan inside Hut #4 -->
+        <a-entity position="-0.4 3.72 0" ceiling-fan="speed: 3.40; radius: 0.72"></a-entity>
+        <!-- Porch Railings flanking the open stairs -->
+        <!-- Climbable Wooden Entry Steps attached flush to Deck -->
+        <a-entity position="4.75 0 0" rotation="0 -90 0" wood-stairs="steps: 6; width: 1.5; rise: 1.49; run: 1.6"></a-entity>
+        <!-- Thatched Roof -->
+      </a-entity>
+      <a-entity position="-11.5 0 2.5" rotation="0 0 0">
+        <!-- Stilt Support Pilings -->
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <!-- Elevated Teak Deck (top at y = 1.49) -->
+        <!-- Hollow Walk-In Plaster Walls -->
+        <!-- Real Multi-Pane Reflective Glass Windows (North, South & Rear West Walls!) -->
+        <!-- Inward-ONLY Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="2.46 2.56 0" swing-door="pivotId: chalet-door-4; openAngle: -92; autoOpen: true; inwardOnly: true; triggerRadius: 1.55; outX: 1; outZ: 0">
+          <a-box width="0.4" height="2.2" depth="1.5" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="chalet-door-4" position="2.46 2.56 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.14" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.18" depth="0.06"></a-box>
+          <a-box mixin="mat-frame" position="0 1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-cylinder mixin="mat-gold" position="0.08 -0.05 1.36" radius="0.025" height="0.4"></a-cylinder>
+        </a-entity>
+        <!-- Furnished Luxury Bedroom Interior -->
+        <a-entity round-chalet></a-entity>
+        <a-entity chalet-bed></a-entity>
+        <!-- Rotating Wooden Ceiling Fan inside Hut #5 -->
+        <a-entity position="-0.4 3.72 0" ceiling-fan="speed: 3.65; radius: 0.72"></a-entity>
+        <!-- Porch Railings flanking the open stairs -->
+        <!-- Climbable Wooden Entry Steps attached flush to Deck -->
+        <a-entity position="4.75 0 0" rotation="0 -90 0" wood-stairs="steps: 6; width: 1.5; rise: 1.49; run: 1.6"></a-entity>
+        <!-- Thatched Roof -->
+      </a-entity>
+      <a-entity position="-1.0 0 14.5" rotation="0 0 0">
+        <!-- Stilt Support Pilings -->
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 -1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="2.3 0.72 1.8" radius="0.14" height="1.44"></a-cylinder>
+        <!-- Elevated Teak Deck (top at y = 1.49) -->
+        <!-- Hollow Walk-In Plaster Walls -->
+        <!-- Real Multi-Pane Reflective Glass Windows (North, South & Rear West Walls!) -->
+        <!-- Inward-ONLY Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="2.46 2.56 0" swing-door="pivotId: chalet-door-5; openAngle: -92; autoOpen: true; inwardOnly: true; triggerRadius: 1.55; outX: 1; outZ: 0">
+          <a-box width="0.4" height="2.2" depth="1.5" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="chalet-door-5" position="2.46 2.56 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.14" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.18" depth="0.06"></a-box>
+          <a-box mixin="mat-frame" position="0 1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.07 0.78" width="0.09" height="0.06" depth="1.54"></a-box>
+          <a-cylinder mixin="mat-gold" position="0.08 -0.05 1.36" radius="0.025" height="0.4"></a-cylinder>
+        </a-entity>
+        <!-- Furnished Luxury Bedroom Interior -->
+        <a-entity round-chalet></a-entity>
+        <a-entity chalet-bed></a-entity>
+        <!-- Porch Railings flanking the open stairs -->
+        <!-- Climbable Wooden Entry Steps attached flush to Deck -->
+        <a-entity position="4.75 0 0" rotation="0 -90 0" wood-stairs="steps: 6; width: 1.5; rise: 1.49; run: 1.6"></a-entity>
+        <!-- Thatched Roof -->
+      </a-entity>
+    </a-entity>
+
+    <!-- ======================== RIGHT: RESTAURANT & DINING (Expanded Grand Pavilion!) ======================== -->
+    <a-entity id="zone-restaurant" position="18.5 0 -2">
+      <!-- Expanded Slate Terrace -->
+      <a-box mixin="mat-slate" position="0 0.24 0" width="18.2" height="0.48" depth="15.8" shadow="receive: true"></a-box>
+      <!-- Enclosed Bar / Kitchen Wing with Glass Windows on ALL Sides -->
+      <a-box mixin="mat-plaster" position="6.2 2.2 0" width="4.4" height="3.6" depth="12.2" shadow="cast: true"></a-box>
+      <a-entity position="3.96 2.1 0" rotation="0 -90 0" real-window="width: 9.2; height: 2.3; panesX: 4; panesY: 1"></a-entity>
+      <a-entity position="8.44 2.1 0" rotation="0 90 0" real-window="width: 8.8; height: 2.3; panesX: 4; panesY: 1"></a-entity>
+      <a-entity position="6.2 2.1 -6.14" rotation="0 180 0" real-window="width: 2.9; height: 2.1; panesX: 2; panesY: 1"></a-entity>
+      <a-entity position="6.2 2.1 6.14" rotation="0 0 0" real-window="width: 2.9; height: 2.1; panesX: 2; panesY: 1"></a-entity>
+      <!-- Long Serving Bar -->
+      <a-box mixin="mat-teak" position="3.5 1.0 0" width="0.6" height="1.12" depth="9.8"></a-box>
+      <!-- Expanded Thatched Dining Roof -->
+      <a-box mixin="mat-teak" position="-2.2 4.05 0" width="12.6" height="0.24" depth="14.2" shadow="cast: true"></a-box>
+      <a-box mixin="mat-thatch" position="-2.2 4.25 0" width="13.2" height="0.20" depth="14.8"></a-box>
+      <!-- Overhead Timber Rafters & Warm Terrace String Lights -->
+      <a-box mixin="mat-teak" position="-2.2 3.86 -4.6" width="12.2" height="0.16" depth="0.16"></a-box>
+      <a-box mixin="mat-teak" position="-2.2 3.86 -1.5" width="12.2" height="0.16" depth="0.16"></a-box>
+      <a-box mixin="mat-teak" position="-2.2 3.86 1.5" width="12.2" height="0.16" depth="0.16"></a-box>
+      <a-box mixin="mat-teak" position="-2.2 3.86 4.6" width="12.2" height="0.16" depth="0.16"></a-box>
+      <a-sphere class="lamp-bulb" position="-6.2 3.74 -4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-sphere class="lamp-bulb" position="-2.2 3.74 -4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-sphere class="lamp-bulb" position="1.4 3.74 -4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-sphere class="lamp-bulb" position="-6.2 3.74 4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-sphere class="lamp-bulb" position="-2.2 3.74 4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-sphere class="lamp-bulb" position="1.4 3.74 4.6" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.45"></a-sphere>
+      <a-box class="sign-glow" mixin="mat-sign-box" position="-8.52 4.08 0" rotation="0 -90 0" width="5.2" height="0.58" depth="0.08"></a-box>
+      <a-text value="SAVANNA DINING" position="-8.58 4.08 0" rotation="0 -90 0" align="center" color="#261a10" width="7.2"></a-text>
+      <!-- Support Pillars -->
+      <a-cylinder mixin="mat-teak" position="-7.8 2.2 -6.2" radius="0.18" height="3.8"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-7.8 2.2 0" radius="0.18" height="3.8"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-7.8 2.2 6.2" radius="0.18" height="3.8"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="3.5 2.2 -6.2" radius="0.18" height="3.8"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="3.5 2.2 6.2" radius="0.18" height="3.8"></a-cylinder>
+      <!-- 6 Full Dining Table Sets -->
+      <a-entity position="-5.2 0.48 -3.9">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+      <a-entity position="-5.2 0.48 0.0">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+      <a-entity position="-5.2 0.48 3.9">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+      <a-entity position="-0.8 0.48 -3.9">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+      <a-entity position="-0.8 0.48 0.0">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+      <a-entity position="-0.8 0.48 3.9">
+        <a-cylinder mixin="mat-teak" position="0 0.42 0" radius="0.08" height="0.84"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 0.85 0" radius="0.92" height="0.08"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="-0.25 0.98 0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-cylinder mixin="mat-glass" position="0.25 0.98 -0.1" radius="0.045" height="0.18"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 0.44 1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-box mixin="mat-teak" position="0 0.44 -1.22" width="0.45" height="0.45" depth="0.45"></a-box>
+        <a-sphere class="lamp-bulb" position="0 2.75 0" radius="0.15" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.25"></a-sphere>
+      </a-entity>
+    </a-entity>
+
+    <!-- ======================== CENTER: LAGOON POOL, KOI FISH & NSU BAR ======================== -->
+    <a-entity id="zone-pool" position="0 0 -15">
+      <a-box material="src: #tex-pavers; repeat: 4 3; roughness: 0.8" position="0 0.08 0" width="18" height="0.16" depth="12" shadow="receive: true"></a-box>
+      <a-cylinder mixin="mat-slate" position="0 0.16 0" radius="5.7" height="0.18" scale="1.26 1 0.82"></a-cylinder>
+      <a-cylinder mixin="mat-water" position="0 0.26 0" radius="5.2" height="0.08" scale="1.26 1 0.82" ripple-water></a-cylinder>
+      <!-- Warm Overhead String Lights (Glow at Sunset/Night) -->
+      <a-entity position="0 3.2 -4.8">
+        <a-cylinder mixin="mat-frame" position="-6.5 -1.6 0" radius="0.06" height="3.2"></a-cylinder>
+        <a-cylinder mixin="mat-frame" position="6.5 -1.6 0" radius="0.06" height="3.2"></a-cylinder>
+        <a-box mixin="mat-frame" position="0 0 0" width="13.0" height="0.03" depth="0.03"></a-box>
+        <a-sphere class="lamp-bulb" position="-4.5 -0.1 0" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+        <a-sphere class="lamp-bulb" position="-2.25 -0.1 0" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+        <a-sphere class="lamp-bulb" position="0 -0.1 0" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+        <a-sphere class="lamp-bulb" position="2.25 -0.1 0" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+        <a-sphere class="lamp-bulb" position="4.5 -0.1 0" radius="0.09" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-sphere>
+      </a-entity>
+      <!-- Swimming Koi Fish -->
+      <a-entity swimming-fish="count: 7"></a-entity>
+
+      <!-- Sculpted 2-Tier Fountain Pedestal + Real Multi-Stream Parabolic Water Jets -->
+      <a-cylinder mixin="mat-slate" position="0 0.42 0" radius="0.85" height="0.34"></a-cylinder>
+      <a-cylinder mixin="mat-plaster" position="0 0.68 0" radius="0.52" height="0.48"></a-cylinder>
+      <a-cylinder mixin="mat-gold" position="0 0.94 0" radius="0.16" height="0.12"></a-cylinder>
+      <a-entity position="0 0.25 0" real-fountain="streams: 12; dropsPerStream: 36"></a-entity>
+
+      <a-entity position="6.2 0 -2.6">
+        <a-cylinder mixin="mat-teak" position="0 0.72 0" radius="1.95" height="1.12"></a-cylinder>
+        <a-cylinder mixin="mat-plaster" position="0 1.3 0" radius="2.1" height="0.1"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.2 2.0 0" radius="0.1" height="2.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.2 2.0 0" radius="0.1" height="2.2"></a-cylinder>
+        <a-cone mixin="mat-thatch" position="0 3.6 0" radius-bottom="2.8" radius-top="0.15" height="1.65" shadow="cast: true"></a-cone>
+        <a-box class="sign-glow" mixin="mat-sign-box" position="0 2.5 2.02" width="2.2" height="0.42" depth="0.06"></a-box>
+        <a-text value="NSU BAR" position="0 2.5 2.08" align="center" color="#261a10" width="4.0"></a-text>
+      </a-entity>
+
+      <a-entity position="-6.2 0.16 2.8">
+        <a-box mixin="mat-teak" position="0 0.22 0" width="0.85" height="0.14" depth="1.9"></a-box>
+        <a-box mixin="mat-cushion" position="0 0.32 0.1" width="0.78" height="0.1" depth="1.65"></a-box>
+        <a-cylinder mixin="mat-teak" position="1.1 1.15 -0.3" radius="0.05" height="2.3"></a-cylinder>
+        <a-cone mixin="mat-plaster" position="1.1 2.3 -0.3" radius-bottom="1.45" radius-top="0.08" height="0.55"></a-cone>
+      </a-entity>
+      <!-- Second Lounger Pair + Umbrella on East Deck -->
+      <a-entity position="6.0 0.16 2.8">
+        <a-box mixin="mat-teak" position="0 0.22 0" width="0.85" height="0.14" depth="1.9"></a-box>
+        <a-box mixin="mat-cushion" position="0 0.32 0.1" width="0.78" height="0.1" depth="1.65"></a-box>
+        <a-cylinder mixin="mat-teak" position="-1.1 1.15 -0.3" radius="0.05" height="2.3"></a-cylinder>
+        <a-cone mixin="mat-plaster" position="-1.1 2.3 -0.3" radius-bottom="1.45" radius-top="0.08" height="0.55"></a-cone>
+      </a-entity>
+      <!-- Stainless Steel Pool Ladder -->
+      <a-entity position="0 0.25 4.25">
+        <a-cylinder mixin="mat-frame" position="-0.32 0.45 0" radius="0.03" height="1.1"></a-cylinder>
+        <a-cylinder mixin="mat-frame" position="0.32 0.45 0" radius="0.03" height="1.1"></a-cylinder>
+        <a-box mixin="mat-frame" position="0 0.98 0.14" width="0.7" height="0.05" depth="0.28"></a-box>
+      </a-entity>
+      <!-- Nsu Bar Stools -->
+      <a-cylinder mixin="mat-teak" position="4.2 0.45 -1.4" radius="0.24" height="0.6"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="4.9 0.45 -0.9" radius="0.24" height="0.6"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="5.8 0.45 -0.6" radius="0.24" height="0.6"></a-cylinder>
+    </a-entity>
+
+    <!-- ======================== LEFT: GRAND EVENT CENTRE (National Theatre–Inspired, Real-World Scale) ======================== -->
+    <a-entity id="zone-conference" position="-22 0 -25">
+      <!-- Grand Multi-Tier Granite Podium Steps -->
+      <a-box mixin="mat-slate" position="0 0.14 0" width="18.2" height="0.28" depth="20.0" shadow="receive: true"></a-box>
+      <a-box mixin="mat-slate" position="0 0.36 0" width="16.4" height="0.22" depth="18.2" shadow="receive: true"></a-box>
+      <a-box material="src: #tex-plaster; repeat: 4 4; roughness: 0.35; metalness: 0.1" position="0 0.52 0" width="15.0" height="0.1" depth="16.6"></a-box>
+
+      <!-- SPACIOUS GRAND AUDITORIUM (25m deep x 22m wide x 8.2m tall — 128 plush chairs + glass side walls!) -->
+      <a-box position="-19.2 4.4 0" width="0.8" height="8.2" depth="22.4" mixin="mat-plaster"></a-box>
+      <a-box position="-7.3 4.4 -10.8" width="24.6" height="8.2" depth="0.8" mixin="mat-plaster"></a-box>
+      <a-box position="-7.3 4.4 10.8" width="24.6" height="8.2" depth="0.8" mixin="mat-plaster"></a-box>
+      <a-box position="-7.3 8.25 0" width="25.0" height="0.55" depth="22.6" material="color: #dcd6c8; roughness: 0.88"></a-box>
+      <a-box position="-7.3 0.56 0" width="24.6" height="0.12" depth="22.2" material="color: #29231f; roughness: 0.85"></a-box>
+      <!-- Subtle Architectural Teak Band Trim on Exterior Walls -->
+      <a-box mixin="mat-teak" position="-7.3 1.45 -11.22" width="24.8" height="0.24" depth="0.08"></a-box>
+      <a-box mixin="mat-teak" position="-7.3 1.45 11.22" width="24.8" height="0.24" depth="0.08"></a-box>
+      <!-- Real Reflective Multi-Pane Glass Curtain Windows on North, South & Back Facades -->
+      <a-entity position="-6.8 4.6 -11.24" rotation="0 180 0" real-window="width: 16.5; height: 4.8; panesX: 6; panesY: 2"></a-entity>
+      <a-entity position="-6.8 4.6 11.24" rotation="0 0 0" real-window="width: 16.5; height: 4.8; panesX: 6; panesY: 2"></a-entity>
+      <a-entity position="-19.65 4.8 0" rotation="0 -90 0" real-window="width: 14.0; height: 4.2; panesX: 5; panesY: 2"></a-entity>
+      <!-- Front Enclosure Walls Flanking the Glass Double Push Doors (wide open center aisle!) -->
+      <a-box mixin="mat-teak" position="4.55 4.25 -6.2" width="0.45" height="7.8" depth="8.8"></a-box>
+      <a-box mixin="mat-teak" position="4.55 4.25 6.2" width="0.45" height="7.8" depth="8.8"></a-box>
+      <a-box mixin="mat-teak" position="4.55 5.85 0" width="0.45" height="4.6" depth="3.6"></a-box>
+      <!-- Center Red Carpet Aisle Runner -->
+      <a-plane position="-6.0 0.63 0" rotation="-90 0 0" width="21.2" height="2.8" material="color: #7c1c1c; roughness: 0.95"></a-plane>
+      <!-- Elevated Curved Wooden Auditorium Stage + Glowing LED Backdrop Screen -->
+      <a-box mixin="mat-teak" position="-16.4 1.05 0" width="4.8" height="0.95" depth="16.4"></a-box>
+      <a-plane position="-18.45 4.5 0" rotation="0 90 0" width="13.2" height="4.8" material="src: #tex-aud-screen; emissive: #ffffff; emissiveMap: #tex-aud-screen; emissiveIntensity: 0.45; roughness: 0.35"></a-plane>
+      <!-- Acoustic Teak Wall Slats, Brass Sconces, Burgundy Stage Curtains, Speakers & Podium -->
+      <a-entity auditorium-details></a-entity>
+      <!-- Tiered Plush Individual Auditorium Chairs with Armrests & Aisle Lights -->
+      <a-entity auditorium-seating></a-entity>
+      <!-- Warm Interior Auditorium Ceiling Chandeliers -->
+      <a-torus class="lamp-bulb" position="-4.0 6.8 0" rotation="90 0 0" radius="1.6" radius-tubular="0.08" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.85"></a-torus>
+      <a-torus class="lamp-bulb" position="-9.5 6.8 0" rotation="90 0 0" radius="1.6" radius-tubular="0.08" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.85"></a-torus>
+      <a-entity position="-6.5 5.8 0" light="type: point; color: #ffd485; intensity: 0.95; distance: 26; decay: 1.4"></a-entity>
+
+      <!-- 6 Sculptural Angled White Sail/Wing Fins (strictly ABOVE the y=8.15 roof slab — ZERO clipping inside!) -->
+      <a-box mixin="mat-plaster" position="-7.8 9.6 -5.0" width="1.5" height="3.2" depth="3.4" rotation="0 0 20" shadow="cast: true"></a-box>
+      <a-box mixin="mat-plaster" position="-7.8 10.0 0" width="1.7" height="3.9" depth="4.2" rotation="0 0 16" shadow="cast: true"></a-box>
+      <a-box mixin="mat-plaster" position="-7.8 9.6 5.0" width="1.5" height="3.2" depth="3.4" rotation="0 0 20" shadow="cast: true"></a-box>
+      <a-box mixin="mat-plaster" position="2.2 9.5 -5.0" width="1.5" height="3.0" depth="3.6" rotation="0 0 -20" shadow="cast: true"></a-box>
+      <a-box mixin="mat-plaster" position="2.2 9.9 0" width="1.7" height="3.7" depth="4.6" rotation="0 0 -16" shadow="cast: true"></a-box>
+      <a-box mixin="mat-plaster" position="2.2 9.5 5.0" width="1.5" height="3.0" depth="3.6" rotation="0 0 -20" shadow="cast: true"></a-box>
+
+      <!-- Sweeping Overhang Roof Crown + Gold Edge Trim -->
+      <a-box mixin="mat-plaster" position="0.4 7.95 0" width="15.8" height="0.72" depth="15.6" shadow="cast: true"></a-box>
+      <a-box mixin="mat-gold" position="8.32 7.68 0" width="0.1" height="0.16" depth="15.7"></a-box>
+
+      <!-- Double-Height Glass Curtain Atrium Lobby (facing resort spine) -->
+      <a-box class="window-glow" mixin="mat-glass" position="4.55 3.9 0" width="0.1" height="6.6" depth="9.8"></a-box>
+      <!-- Vertical Dark Steel Mullions -->
+      <a-box mixin="mat-frame" position="4.58 3.9 -4.8" width="0.14" height="6.8" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="4.58 3.9 -2.4" width="0.1" height="6.8" depth="0.1"></a-box>
+      <a-box mixin="mat-frame" position="4.58 3.9 2.4" width="0.1" height="6.8" depth="0.1"></a-box>
+      <a-box mixin="mat-frame" position="4.58 3.9 4.8" width="0.14" height="6.8" depth="0.14"></a-box>
+      <a-box mixin="mat-frame" position="4.58 4.4 0" width="0.12" height="0.14" depth="9.8"></a-box>
+
+      <!-- Interior Glowing Chandelier Rings (visible through glass at Sunset/Night!) -->
+      <a-torus class="lamp-bulb" position="2.8 5.9 -1.8" rotation="90 0 0" radius="0.95" radius-tubular="0.06" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-torus>
+      <a-torus class="lamp-bulb" position="2.8 5.9 1.8" rotation="90 0 0" radius="0.95" radius-tubular="0.06" material="color: #fff3c4; emissive: #ffca52; emissiveIntensity: 0.4"></a-torus>
+
+      <!-- Cantilevered Entry Canopy over Push Doors -->
+      <a-box mixin="mat-teak" position="6.1 3.7 0" width="3.4" height="0.22" depth="5.6" shadow="cast: true"></a-box>
+
+      <!-- Interactive Double Glass Push Doors (Walk close OR click!) -->
+      <a-entity class="clickable" position="4.65 1.9 0" rotation="0 90 0" push-door="leftId: conf-push-l; rightId: conf-push-r; angle: 82; autoOpen: true; triggerRadius: 4.8">
+        <a-box width="3.4" height="3.0" depth="0.4" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+      </a-entity>
+      <a-entity id="conf-push-l" position="4.65 1.92 1.36">
+        <a-box mixin="mat-glass-dark" position="0 0 -0.66" width="0.06" height="2.72" depth="1.28"></a-box>
+        <a-box mixin="mat-frame" position="0 1.36 -0.66" width="0.09" height="0.07" depth="1.34"></a-box>
+        <a-box mixin="mat-frame" position="0 -1.36 -0.66" width="0.09" height="0.07" depth="1.34"></a-box>
+        <a-box mixin="mat-frame" position="0 0 -1.3" width="0.09" height="2.78" depth="0.07"></a-box>
+        <a-cylinder mixin="mat-gold" position="0.07 -0.05 -1.1" radius="0.025" height="0.58"></a-cylinder>
+      </a-entity>
+      <a-entity id="conf-push-r" position="4.65 1.92 -1.36">
+        <a-box mixin="mat-glass-dark" position="0 0 0.66" width="0.06" height="2.72" depth="1.28"></a-box>
+        <a-box mixin="mat-frame" position="0 1.36 0.66" width="0.09" height="0.07" depth="1.34"></a-box>
+        <a-box mixin="mat-frame" position="0 -1.36 0.66" width="0.09" height="0.07" depth="1.34"></a-box>
+        <a-box mixin="mat-frame" position="0 0 1.3" width="0.09" height="2.78" depth="0.07"></a-box>
+        <a-cylinder mixin="mat-gold" position="0.07 -0.05 1.1" radius="0.025" height="0.58"></a-cylinder>
+      </a-entity>
+
+      <!-- Flanking Reflecting Pools Outside Lobby -->
+      <a-box mixin="mat-slate" position="7.1 0.36 -5.2" width="2.4" height="0.28" depth="5.2"></a-box>
+      <a-box mixin="mat-water" position="7.1 0.51 -5.2" width="2.0" height="0.04" depth="4.8" ripple-water="speed: 0.02"></a-box>
+      <a-box mixin="mat-slate" position="7.1 0.36 5.2" width="2.4" height="0.28" depth="5.2"></a-box>
+      <a-box mixin="mat-water" position="7.1 0.51 5.2" width="2.0" height="0.04" depth="4.8" ripple-water="speed: 0.02"></a-box>
+
+      <!-- Backlit Civic Signage -->
+      <a-box class="sign-glow" mixin="mat-sign-box" position="8.36 7.95 0" rotation="0 90 0" width="8.6" height="0.72" depth="0.08"></a-box>
+      <a-text value="SANKOFA EVENT CENTRE" position="8.43 7.95 0" rotation="0 90 0" align="center" color="#261a10" width="10.2"></a-text>
+
+      <!-- Warm Event Centre Plaza Point Light -->
+      <a-entity class="path-light" position="8.8 4.4 0" light="type: point; color: #ffd485; intensity: 0; distance: 22; decay: 1.6"></a-entity>
+      <!-- Flanking Brass Flagpoles with Real Cloth-Physics Waving Banners -->
+      <a-entity position="9.6 0 -7.6">
+        <a-cylinder mixin="mat-gold" position="0 4.6 0" radius="0.065" height="9.2"></a-cylinder>
+        <a-sphere mixin="mat-gold" position="0 9.25 0" radius="0.12"></a-sphere>
+        <a-plane position="0.95 8.82 0" width="1.9" height="0.38" material="color: #ce1126; roughness: 0.72" flag-wave="phaseOffset: 0"></a-plane>
+        <a-plane position="0.95 8.44 0" width="1.9" height="0.38" material="color: #fcd116; roughness: 0.72" flag-wave="phaseOffset: 0"></a-plane>
+        <a-plane position="0.95 8.06 0" width="1.9" height="0.38" material="color: #006b3f; roughness: 0.72" flag-wave="phaseOffset: 0"></a-plane>
+      </a-entity>
+      <a-entity position="9.6 0 7.6">
+        <a-cylinder mixin="mat-gold" position="0 4.6 0" radius="0.065" height="9.2"></a-cylinder>
+        <a-sphere mixin="mat-gold" position="0 9.25 0" radius="0.12"></a-sphere>
+        <a-plane position="0.95 8.44 0" width="1.9" height="1.14" material="color: #d4a437; roughness: 0.72" flag-wave="phaseOffset: 1.4"></a-plane>
+      </a-entity>
+    </a-entity>
+
+    <!-- ======================== RIGHT: FITNESS PAVILION (Expanded 8.8m x 7.2m + Windows on ALL 4 Sides!) ======================== -->
+    <a-entity id="zone-gym" position="20 0 -25">
+      <a-entity position="3.8 0 -3.2">
+        <!-- Expanded Slate Foundation & Hardwood Studio Floor -->
+        <a-box mixin="mat-slate" position="0 0.16 0" width="9.6" height="0.32" depth="8.0" shadow="receive: true"></a-box>
+        <a-plane position="0 0.33 0" rotation="-90 0 0" width="8.6" height="7.0" material="src: #tex-teak; repeat: 4 4; roughness: 0.65"></a-plane>
+        <!-- Hollow Exterior Walls (8.8m x 7.2m) -->
+        <a-box mixin="mat-plaster" position="4.32 2.1 0" width="0.24" height="3.6" depth="7.2" shadow="cast: true"></a-box>
+        <a-box mixin="mat-plaster" position="0 2.1 -3.52" width="8.8" height="3.6" depth="0.24" shadow="cast: true"></a-box>
+        <a-box mixin="mat-plaster" position="0 2.1 3.52" width="8.8" height="3.6" depth="0.24" shadow="cast: true"></a-box>
+        <!-- Framed West Front Wall Flanking Glass Door + Front Windows -->
+        <a-box mixin="mat-plaster" position="-4.32 2.1 -2.2" width="0.24" height="3.6" depth="2.8"></a-box>
+        <a-box mixin="mat-plaster" position="-4.32 2.1 2.2" width="0.24" height="3.6" depth="2.8"></a-box>
+        <a-box mixin="mat-plaster" position="-4.32 3.3 0" width="0.24" height="1.2" depth="1.8"></a-box>
+        <!-- Real Multi-Pane Reflective Glass Windows on ALL 4 Walls -->
+        <a-entity position="-4.46 1.95 -2.2" rotation="0 -90 0" real-window="width: 1.85; height: 2.0; panesX: 2; panesY: 1"></a-entity>
+        <a-entity position="-4.46 1.95 2.2" rotation="0 -90 0" real-window="width: 1.85; height: 2.0; panesX: 2; panesY: 1"></a-entity>
+        <a-entity position="0 2.0 3.66" rotation="0 0 0" real-window="width: 6.2; height: 2.35; panesX: 4; panesY: 1"></a-entity>
+        <a-entity position="0 2.0 -3.66" rotation="0 180 0" real-window="width: 6.2; height: 2.35; panesX: 4; panesY: 1"></a-entity>
+        <a-entity position="4.46 2.55 0" rotation="0 90 0" real-window="width: 4.8; height: 1.4; panesX: 3; panesY: 1"></a-entity>
+        <!-- Auto-Swinging Glass Entry Door -->
+        <a-entity class="clickable" position="-4.32 1.48 0" swing-door="pivotId: gym-swing-door; openAngle: -94; autoOpen: true; triggerRadius: 1.6; outX: -1; outZ: 0">
+          <a-box width="0.4" height="2.4" depth="1.6" material="opacity: 0; transparent: true; depthWrite: false"></a-box>
+        </a-entity>
+        <a-entity id="gym-swing-door" position="-4.32 1.48 -0.78">
+          <a-box mixin="mat-glass-dark" position="0 0 0.78" width="0.06" height="2.26" depth="1.52"></a-box>
+          <a-box mixin="mat-frame" position="0 1.13 0.78" width="0.09" height="0.07" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 -1.13 0.78" width="0.09" height="0.07" depth="1.54"></a-box>
+          <a-box mixin="mat-frame" position="0 0 1.52" width="0.09" height="2.32" depth="0.07"></a-box>
+          <a-cylinder mixin="mat-gold" position="-0.08 -0.05 1.36" radius="0.025" height="0.45"></a-cylinder>
+        </a-entity>
+        <!-- Mirror, Equipment, Ceiling Fan & Lights -->
+        <a-plane position="4.18 1.95 0" rotation="0 -90 0" width="4.4" height="2.1" material="color: #cfe0e8; roughness: 0.08; metalness: 0.85"></a-plane>
+        <a-entity gym-equipment></a-entity>
+        <a-entity position="0 3.52 0" ceiling-fan="speed: 3.1; radius: 0.9"></a-entity>
+        <a-entity position="0 3.4 0" light="type: point; color: #fff0cc; intensity: 0.75; distance: 14; decay: 1.6"></a-entity>
+        <!-- Roof & Glowing Sign -->
+        <a-box mixin="mat-teak" position="0 4.02 0" width="9.8" height="0.3" depth="8.2" shadow="cast: true"></a-box>
+        <a-box class="sign-glow" mixin="mat-sign-box" position="-4.55 3.45 0" rotation="0 -90 0" width="4.6" height="0.52" depth="0.08"></a-box>
+        <a-text value="FITNESS PAVILION" position="-4.62 3.45 0" rotation="0 -90 0" align="center" color="#261a10" width="6.0"></a-text>
+      </a-entity>
+
+      <!-- Upgraded Basketball Court with Full Markings, Proper Baseline Hoop & Courtside Bench -->
+      <a-entity position="-3.2 0 5.4">
+        <a-box mixin="mat-court" position="0 0.08 0" width="9.2" height="0.16" depth="6.2" shadow="receive: true"></a-box>
+        <!-- Perimeter Boundary Lines -->
+        <a-plane color="#f3ede2" position="0 0.172 2.85" rotation="-90 0 0" width="8.6" height="0.08"></a-plane>
+        <a-plane color="#f3ede2" position="0 0.172 -2.85" rotation="-90 0 0" width="8.6" height="0.08"></a-plane>
+        <a-plane color="#f3ede2" position="4.26 0.172 0" rotation="-90 0 0" width="0.08" height="5.78"></a-plane>
+        <a-plane color="#f3ede2" position="-4.26 0.172 0" rotation="-90 0 0" width="0.08" height="5.78"></a-plane>
+        <!-- Half-Court Line & Center Circle -->
+        <a-plane color="#f3ede2" position="0 0.172 0" rotation="-90 0 0" width="0.08" height="5.7"></a-plane>
+        <a-ring color="#f3ede2" position="0 0.175 0" rotation="-90 0 0" radius-inner="0.72" radius-outer="0.80"></a-ring>
+        <!-- Free-Throw Key / Paint Area & 3-Point Arc -->
+        <a-plane color="#1f4966" position="3.05 0.170 0" rotation="-90 0 0" width="2.38" height="1.95"></a-plane>
+        <a-ring color="#f3ede2" position="1.86 0.175 0" rotation="-90 0 90" radius-inner="0.58" radius-outer="0.65" theta-length="180"></a-ring>
+        <a-ring color="#f3ede2" position="3.6 0.175 0" rotation="-90 0 90" radius-inner="2.35" radius-outer="2.43" theta-length="180"></a-ring>
+        <!-- Properly Positioned Baseline Hoop Assembly (steel base, arm, glass backboard, rim & net) -->
+        <a-box mixin="mat-frame" position="4.65 0.28 0" width="0.75" height="0.28" depth="0.75"></a-box>
+        <a-cylinder mixin="mat-frame" position="4.65 1.9 0" radius="0.085" height="3.5"></a-cylinder>
+        <a-box mixin="mat-frame" position="4.18 3.25 0" width="0.98" height="0.12" depth="0.12" rotation="0 0 -10"></a-box>
+        <a-box mixin="mat-glass" position="3.7 3.38 0" width="0.06" height="1.08" depth="1.62"></a-box>
+        <a-box mixin="mat-frame" position="3.69 3.92 0" width="0.09" height="0.06" depth="1.66"></a-box>
+        <a-box mixin="mat-frame" position="3.69 2.84 0" width="0.09" height="0.06" depth="1.66"></a-box>
+        <a-ring color="#d4552b" position="3.66 3.16 0" rotation="0 -90 0" radius-inner="0.22" radius-outer="0.27"></a-ring>
+        <a-torus color="#d4552b" position="3.38 3.05 0" rotation="90 0 0" radius="0.24" radius-tubular="0.028"></a-torus>
+        <a-entity position="3.38 2.80 0" basketball-net></a-entity>
+        <!-- Courtside Teak Player Bench -->
+        <a-entity position="-0.8 0 3.65">
+          <a-box mixin="mat-teak" position="0 0.44 0" width="2.4" height="0.09" depth="0.46" shadow="cast: true"></a-box>
+          <a-box mixin="mat-frame" position="-0.95 0.22 0" width="0.08" height="0.44" depth="0.4"></a-box>
+          <a-box mixin="mat-frame" position="0.95 0.22 0" width="0.08" height="0.44" depth="0.4"></a-box>
+        </a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- ======================== EAST FOREST: REAL CANOPY WALKWAY ABOVE FULL FOREST ======================== -->
+    <a-entity id="zone-garden" position="26 0 -39">
+      <!-- Dense Full Rainforest Floor right underneath the bridge -->
+      <a-entity canopy-forest></a-entity>
+
+      <!-- Stone Trailhead & Access Staircase to East Platform -->
+      <a-box material="src: #tex-pavers; repeat: 2 2; roughness: 0.85" position="-14 0.06 4" width="6" height="0.12" depth="4" shadow="receive: true"></a-box>
+      <a-entity position="-8.5 0 6.6" rotation="0 180 0" wood-stairs="steps: 14; width: 1.9; rise: 4.0; run: 5.4"></a-entity>
+
+      <!-- Twin Towering Anchor Platforms -->
+      <a-entity position="-8.5 0 0">
+        <a-cylinder mixin="mat-teak" position="-1.1 2.1 -1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.1 2.1 -1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.1 2.1 1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.1 2.1 1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 4.05 0" width="2.8" height="0.22" depth="2.8" shadow="cast: true"></a-box>
+        <!-- Sign mounted solidly on twin teak posts (NO floating sign!) -->
+        <a-cylinder mixin="mat-teak" position="-1.1 5.0 1.25" radius="0.06" height="1.9"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.1 5.0 1.25" radius="0.06" height="1.9"></a-cylinder>
+        <a-box class="sign-glow" mixin="mat-sign-box" position="0 5.55 1.28" width="3.8" height="0.48" depth="0.08"></a-box>
+        <a-text value="CANOPY WALKWAY" position="0 5.55 1.34" align="center" color="#261a10" width="4.8"></a-text>
+      </a-entity>
+      <a-entity position="8.5 0 0">
+        <a-cylinder mixin="mat-teak" position="-1.1 2.1 -1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.1 2.1 -1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.1 2.1 1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.1 2.1 1.1" radius="0.14" height="4.2"></a-cylinder>
+        <a-box mixin="mat-teak" position="0 4.05 0" width="2.8" height="0.22" depth="2.8" shadow="cast: true"></a-box>
+      </a-entity>
+
+      <!-- Suspended Timber Plank Bridge + Handrails & Rope Stanchions -->
+      <a-box mixin="mat-teak" position="0 4.02 0" width="14.6" height="0.16" depth="1.65" shadow="cast: true"></a-box>
+      <a-box mixin="mat-thatch" position="0 5.02 0.82" width="14.6" height="0.07" depth="0.07"></a-box>
+      <a-box mixin="mat-thatch" position="0 5.02 -0.82" width="14.6" height="0.07" depth="0.07"></a-box>
+      <a-box mixin="mat-thatch" position="0 4.55 0.82" width="14.6" height="0.04" depth="0.04"></a-box>
+      <a-box mixin="mat-thatch" position="0 4.55 -0.82" width="14.6" height="0.04" depth="0.04"></a-box>
+      <a-cylinder mixin="mat-teak" position="-5.0 4.52 0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-2.5 4.52 0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="0 4.52 0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="2.5 4.52 0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="5.0 4.52 0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-5.0 4.52 -0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-2.5 4.52 -0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="0 4.52 -0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="2.5 4.52 -0.82" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="5.0 4.52 -0.82" radius="0.05" height="1.05"></a-cylinder>
+      <!-- Extended 30m Canopy Skywalk running South OVER the Eastern Forest! -->
+      <a-box mixin="mat-teak" position="8.5 4.02 15.8" width="1.7" height="0.16" depth="29.0" shadow="cast: true"></a-box>
+      <a-box mixin="mat-thatch" position="9.35 5.02 15.8" width="0.07" height="0.07" depth="29.0"></a-box>
+      <a-box mixin="mat-thatch" position="7.65 5.02 15.8" width="0.07" height="0.07" depth="29.0"></a-box>
+      <a-box mixin="mat-thatch" position="9.35 4.55 15.8" width="0.04" height="0.04" depth="29.0"></a-box>
+      <a-box mixin="mat-thatch" position="7.65 4.55 15.8" width="0.04" height="0.04" depth="29.0"></a-box>
+      <a-cylinder mixin="mat-teak" position="9.35 4.52 6.0" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="7.65 4.52 6.0" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="9.35 4.52 14.0" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="7.65 4.52 14.0" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="9.35 4.52 22.0" radius="0.05" height="1.05"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="7.65 4.52 22.0" radius="0.05" height="1.05"></a-cylinder>
+      <!-- South Forest Observation Deck Platform + Tall Support Pilings -->
+      <a-entity position="8.5 0 30.8">
+        <!-- 4 Full Support Columns anchored to ground -->
+        <a-cylinder mixin="mat-teak" position="-1.35 2.05 -1.35" radius="0.14" height="4.1"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.35 2.05 -1.35" radius="0.14" height="4.1"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.35 2.05 1.35" radius="0.14" height="4.1"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.35 2.05 1.35" radius="0.14" height="4.1"></a-cylinder>
+        <!-- Solid Elevated Deck Platform -->
+        <a-box mixin="mat-teak" position="0 4.05 0" width="3.4" height="0.22" depth="3.4" shadow="cast: true"></a-box>
+        <!-- Anchored Handrail Posts (NO floating rails!) leaving West stair entrance open -->
+        <a-cylinder mixin="mat-teak" position="1.62 4.58 1.62" radius="0.05" height="1.05"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.62 4.58 -1.62" radius="0.05" height="1.05"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.62 4.58 1.62" radius="0.05" height="1.05"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="-1.62 4.58 -1.62" radius="0.05" height="1.05"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="0 4.58 1.62" radius="0.045" height="1.05"></a-cylinder>
+        <a-cylinder mixin="mat-teak" position="1.62 4.58 0" radius="0.045" height="1.05"></a-cylinder>
+        <a-box mixin="mat-thatch" position="0 5.08 1.62" width="3.32" height="0.08" depth="0.08"></a-box>
+        <a-box mixin="mat-thatch" position="0 4.58 1.62" width="3.32" height="0.04" depth="0.04"></a-box>
+        <a-box mixin="mat-thatch" position="1.62 5.08 0" width="0.08" height="0.08" depth="3.32"></a-box>
+        <a-box mixin="mat-thatch" position="1.62 4.58 0" width="0.04" height="0.04" depth="3.32"></a-box>
+        <!-- Flush West Exit Staircase climbing smoothly up to the West edge (-1.6) -->
+        <a-entity position="-6.8 0 0" rotation="0 90 0" wood-stairs="steps: 14; width: 1.7; rise: 4.05; run: 5.2"></a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- ======================== COASTAL BEACHFRONT, PIER & OCEAN ======================== -->
+    <a-entity id="zone-beach" position="0 0 -54">
+      <!-- Grounded Wooden Beach Boardwalk extending smoothly into Pier Ramp -->
+      <a-box mixin="mat-teak" position="0 0.08 9.5" width="3.8" height="0.16" depth="20" shadow="receive: true"></a-box>
+      <a-box mixin="mat-teak" position="0 0.32 -1.2" rotation="10 0 0" width="3.4" height="0.16" depth="3.0" shadow="receive: true"></a-box>
+      <!-- Grounded Golden Sandy Beach -->
+      <a-plane mixin="mat-sand" position="0 0.02 0" rotation="-90 0 0" width="120" height="22" shadow="receive: true"></a-plane>
+      <!-- Grounded Timber Jetty / Pier with full-depth pilings planted into sand & seabed -->
+      <a-box mixin="mat-teak" position="0 0.55 -12.5" width="3.4" height="0.2" depth="21" shadow="cast: true; receive: true"></a-box>
+      <a-cylinder mixin="mat-teak" position="-1.45 -0.05 -4" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="1.45 -0.05 -4" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-1.45 -0.05 -9" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="1.45 -0.05 -9" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-1.45 -0.05 -14" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="1.45 -0.05 -14" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="-1.45 -0.05 -20" radius="0.16" height="1.4"></a-cylinder>
+      <a-cylinder mixin="mat-teak" position="1.45 -0.05 -20" radius="0.16" height="1.4"></a-cylinder>
+      <!-- Pier Mooring Bollards & Teak Lantern Rope Railings -->
+      <a-cylinder mixin="mat-frame" position="-1.5 0.78 -18" radius="0.1" height="0.45"></a-cylinder>
+      <a-cylinder mixin="mat-frame" position="1.5 0.78 -18" radius="0.1" height="0.45"></a-cylinder>
+      <a-entity pier-lanterns></a-entity>
+      <!-- Beach Umbrellas & Loungers -->
+      <a-entity position="-7.5 0.05 2">
+        <a-cylinder mixin="mat-teak" position="0 1.2 0" radius="0.06" height="2.4"></a-cylinder>
+        <a-cone mixin="mat-thatch" position="0 2.45 0" radius-bottom="1.8" radius-top="0.1" height="0.7" shadow="cast: true"></a-cone>
+        <a-box mixin="mat-cushion" position="0 0.28 1.2" width="0.85" height="0.18" depth="1.8"></a-box>
+      </a-entity>
+      <a-entity position="7.5 0.05 2">
+        <a-cylinder mixin="mat-teak" position="0 1.2 0" radius="0.06" height="2.4"></a-cylinder>
+        <a-cone mixin="mat-thatch" position="0 2.45 0" radius-bottom="1.8" radius-top="0.1" height="0.7" shadow="cast: true"></a-cone>
+        <a-box mixin="mat-cushion" position="0 0.28 1.2" width="0.85" height="0.18" depth="1.8"></a-box>
+      </a-entity>
+      <!-- 4 UNIQUE Luxury Yachts floating STRICTLY ON THE DEEP SEA (well past z = -78 sand edge!) -->
+      <a-entity position="4.6 -0.25 -29" rotation="0 10 0" scale="1.0 1.0 1.0" island-boat="hullColor: #f6f7f8; accentColor: #162f4a; stripeColor: #d4a437" bob-boat></a-entity>
+      <a-entity position="-16.5 -0.25 -35" rotation="0 -22 0" scale="1.18 1.18 1.18" island-boat="hullColor: #f2f4f5; accentColor: #0e5a63; stripeColor: #f0ece1" bob-boat="speed: 0.9"></a-entity>
+      <a-entity position="21.0 -0.25 -38" rotation="0 36 0" scale="0.92 0.92 0.92" island-boat="hullColor: #faf6ee; accentColor: #6e1f26; stripeColor: #e2b857" bob-boat="speed: 1.2"></a-entity>
+      <a-entity position="-3.5 -0.25 -45" rotation="0 -8 0" scale="1.28 1.28 1.28" island-boat="hullColor: #e7ebee; accentColor: #26292e; stripeColor: #c86d3c" bob-boat="speed: 0.78"></a-entity>
+      <!-- Coastal Tiki Fire Pit Lounge facing the Ocean -->
+      <a-entity position="-14 0.05 -2">
+        <!-- Real Multi-Particle Animated Campfire (stones, charred logs, coals, rising flames & smoke!) -->
+        <a-entity real-campfire></a-entity>
+        <a-entity class="path-light" position="0 1.4 0" light="type: point; color: #ff8c3a; intensity: 0; distance: 14; decay: 1.9"></a-entity>
+        <!-- Curved Teak Seating Logs -->
+        <a-box mixin="mat-teak" position="0 0.32 2.4" width="2.8" height="0.36" depth="0.52"></a-box>
+        <a-box mixin="mat-teak" position="-2.4 0.32 0" rotation="0 90 0" width="2.6" height="0.36" depth="0.52"></a-box>
+        <a-box mixin="mat-teak" position="2.4 0.32 0" rotation="0 -90 0" width="2.6" height="0.36" depth="0.52"></a-box>
+      </a-entity>
+
+
+      <!-- Sculpted Resting Coastal Kayak + Double-Bladed Paddle -->
+      <a-entity position="-3.8 0.03 -1.2" rotation="0 22 0" coastal-kayak></a-entity>
+      <!-- Coastal Coconut Palms -->
+      <a-entity position="-12 0 3.5" palm-tree="height: 6.4; lean: 1.0" sway-foliage="speed: 0.9; amount: 1.3"></a-entity>
+      <a-entity position="12 0 3.5" rotation="0 180 0" palm-tree="height: 6.1; lean: 0.9" sway-foliage="speed: 0.85; amount: 1.2"></a-entity>
+    </a-entity>
+
+    <!-- ======================== LUSH FOREST, BUSHES, WILDLIFE & PALMS ======================== -->
+    <a-entity highland-terrain></a-entity>
+    <a-entity ground-grass="count: 2600"></a-entity>
+    <a-entity resort-forest></a-entity>
+    <a-entity flying-birds="count: 7"></a-entity>
+    <a-entity id="fireflies" night-fireflies="count: 42"></a-entity>
+
+    <a-entity id="landscaping">
+      <a-entity position="-8.5 0 29" palm-tree="height: 6.2; lean: 0.7" sway-foliage="speed: 0.9; amount: 1.2"></a-entity>
+      <a-entity position="8.5 0 29" rotation="0 180 0" palm-tree="height: 6.0; lean: 0.75" sway-foliage="speed: 0.8; amount: 1.3"></a-entity>
+      <a-entity position="-6.2 0 22" palm-tree="height: 5.5; lean: 0.55" sway-foliage="speed: 1.0; amount: 1.1"></a-entity>
+      <a-entity position="6.2 0 22" rotation="0 180 0" palm-tree="height: 5.8; lean: 0.65" sway-foliage="speed: 0.95; amount: 1.2"></a-entity>
+      <a-entity position="-10.5 0 13" palm-tree="height: 6.4; lean: 0.8" sway-foliage="speed: 0.85; amount: 1.1"></a-entity>
+      <a-entity position="10.5 0 13" rotation="0 180 0" palm-tree="height: 6.2; lean: 0.7" sway-foliage="speed: 1.05; amount: 1.2"></a-entity>
+      <a-entity position="-11.5 0 3.5" tropical-tree="scale: 1.05" sway-foliage="speed: 0.7; amount: 0.7"></a-entity>
+      <a-entity position="8.2 0 8.8" tropical-tree="scale: 0.95" sway-foliage="speed: 0.8; amount: 0.7"></a-entity>
+      <a-entity position="-15.5 0 -10.5" tropical-tree="scale: 1.0" sway-foliage="speed: 0.65; amount: 0.6"></a-entity>
+      <a-entity position="11.5 0 -14.8" tropical-tree="scale: 1.05" sway-foliage="speed: 0.75; amount: 0.65"></a-entity>
+    </a-entity>
+
+    <!-- Soft Wispy Transparent Sky Clouds (NO dark floating saucers at night!) -->
+    <a-entity id="clouds">
+      <a-plane class="cloud-card" position="-28 38 -36" rotation="0 18 0" width="28" height="12" drift-cloud="speed: 0.7; limit: 85" material="src: #tex-cloud; color: #ffffff; transparent: true; opacity: 0.85; depthWrite: false; side: double; shader: flat"></a-plane>
+      <a-plane class="cloud-card" position="24 44 -48" rotation="0 -14 0" width="32" height="14" drift-cloud="speed: 0.5; limit: 85" material="src: #tex-cloud; color: #ffffff; transparent: true; opacity: 0.82; depthWrite: false; side: double; shader: flat"></a-plane>
+      <a-plane class="cloud-card" position="0 42 48" rotation="0 180 0" width="30" height="13" drift-cloud="speed: 0.6; limit: 85" material="src: #tex-cloud; color: #ffffff; transparent: true; opacity: 0.78; depthWrite: false; side: double; shader: flat"></a-plane>
+      <a-plane class="cloud-card" position="-64 26 -62" rotation="0 38 0" width="38" height="14" drift-cloud="speed: 0.35; limit: 95" material="src: #tex-cloud; color: #ffffff; transparent: true; opacity: 0.64; depthWrite: false; side: double; shader: flat"></a-plane>
+      <a-plane class="cloud-card" position="68 30 -56" rotation="0 -42 0" width="40" height="15" drift-cloud="speed: 0.42; limit: 95" material="src: #tex-cloud; color: #ffffff; transparent: true; opacity: 0.62; depthWrite: false; side: double; shader: flat"></a-plane>
+    </a-entity>
+
+    <!-- ======================== SIDE PRIVATE HELIPAD + HELICOPTER (Right beside Spawn!) ======================== -->
+    <a-entity curved-pathways></a-entity>
+    <a-entity instanced-details></a-entity>
+    <a-entity sky-birds></a-entity>
+    <a-entity procedural-details></a-entity>
+    <!-- Prominent Entrance Heritage Flagpole with Real Cloth Physics -->
+    <a-entity position="8.2 0 31.2">
+      <a-cylinder color="#c8cdd4" radius="0.065" height="9.2" position="0 4.6 0" material="roughness: 0.25; metalness: 0.85"></a-cylinder>
+      <a-sphere color="#d4af37" radius="0.14" position="0 9.25 0" material="roughness: 0.22; metalness: 0.9"></a-sphere>
+      <a-plane position="1.25 8.2 0" width="2.5" height="1.35" material="color: #d9a026; roughness: 0.72" flag-wave></a-plane>
+    </a-entity>
+    <a-entity id="zone-helipad" position="0 0.03 47.2">
+      <!-- Connecting Stone Pad Entry straight to Main Entrance Boulevard -->
+      <a-plane mixin="mat-pavers" position="0 0.01 -7.2" rotation="-90 0 0" width="6.2" height="6.2" shadow="receive: true"></a-plane>
+      <!-- Clear Concrete Landing Pad -->
+      <a-cylinder mixin="mat-slate" position="0 0.06 0" radius="6.2" height="0.14" shadow="receive: true"></a-cylinder>
+      <a-ring color="#f5d37b" position="0 0.14 0" rotation="-90 0 0" radius-inner="4.9" radius-outer="5.35"></a-ring>
+      <a-plane color="#f8f5ef" position="-1.3 0.14 0" rotation="-90 0 0" width="0.62" height="4.2"></a-plane>
+      <a-plane color="#f8f5ef" position="1.3 0.14 0" rotation="-90 0 0" width="0.62" height="4.2"></a-plane>
+      <a-plane color="#f8f5ef" position="0 0.14 0" rotation="-90 0 0" width="2.6" height="0.62"></a-plane>
+      <!-- 4 Glowing Amber Perimeter Landing Pad Beacons -->
+      <a-sphere class="lamp-bulb" position="-5.6 0.25 0" radius="0.16" material="color: #ffe28a; emissive: #ffa600; emissiveIntensity: 0.9"></a-sphere>
+      <a-sphere class="lamp-bulb" position="5.6 0.25 0" radius="0.16" material="color: #ffe28a; emissive: #ffa600; emissiveIntensity: 0.9"></a-sphere>
+      <a-sphere class="lamp-bulb" position="0 0.25 -5.6" radius="0.16" material="color: #ffe28a; emissive: #ffa600; emissiveIntensity: 0.9"></a-sphere>
+      <a-sphere class="lamp-bulb" position="0 0.25 5.6" radius="0.16" material="color: #ffe28a; emissive: #ffa600; emissiveIntensity: 0.9"></a-sphere>
+      <!-- Sculpted Private Resort Helicopter facing the welcome boulevard -->
+      <a-entity position="0 0.14 0" rotation="0 62 0" resort-helicopter></a-entity>
+    </a-entity>
+
+    <!-- ======================== REALISM WEATHERING, MAINTENANCE & COASTAL LIGHTHOUSE ======================== -->
+    <a-entity building-weathering></a-entity>
+    <a-entity position="13.2 0 -14.2" maintenance-zone></a-entity>
+    <a-entity position="-34 -0.3 -82" island-lighthouse></a-entity>
+
+    <!-- Camera Rig -->
+    <a-entity id="camera-rig" position="16.2 0 52.5" rotation="0 36 0" smooth-turn="speed: 70">
+      <a-camera position="0 1.65 0" look-controls="pointerLockEnabled: false; touchEnabled: true; mouseEnabled: true" wasd-controls="acceleration: 28" player-collision="radius: 0.45" mesh-collision></a-camera>
+    </a-entity>
+  </a-scene>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
